@@ -1,0 +1,886 @@
+{
+  "info": {
+    "_postman_id": "6ba24dfb-1d7a-4d08-a436-3702b19bdd62",
+    "name": "QA_PRO_19.01.2026_Osiptsova_OO_HM3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "49898597"
+  },
+  "item": [
+    {
+      "name": "Create a new user",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var shema = {",
+              "  \"type\": \"object\",",
+              "  \"properties\": {",
+              "    \"status\": {",
+              "      \"type\": \"string\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"properties\": {",
+              "        \"userId\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"photoFilename\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"distanceUnits\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"currency\": {",
+              "          \"type\": \"string\"",
+              "        }",
+              "      },",
+              "      \"required\": [",
+              "        \"userId\",",
+              "        \"photoFilename\",",
+              "        \"distanceUnits\",",
+              "        \"currency\"",
+              "      ]",
+              "    }",
+              "  },",
+              "  \"required\": [",
+              "    \"status\",",
+              "    \"data\"",
+              "  ]",
+              "}",
+              "pm.test('Check json shema', function () {",
+              "    pm.response.to.have.jsonSchema(shema);",
+              "    })",
+              "",
+              "let jsonData = pm.response.json();",
+              "pm.collectionVariables.set(\"userId\",jsonData.data.userId)",
+              "",
+              "",
+              "",
+              "",
+              " ",
+              "",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.globals.set(\"rdEmail\",pm.variables.replaceIn('{{$randomEmail}}'))",
+              "pm.globals.set(\"rdFirstName\", pm.variables.replaceIn('{{$randomFirstName}}'))",
+              "pm.globals.set(\"rdLastName\", pm.variables.replaceIn('{{$randomLastName}}'))",
+              "pm.globals.set(\"rdPassword\", pm.variables.replaceIn('{{$randomPassword}}'))",
+              "",
+              "pm.test('Check email format',function () {",
+              "    pm.expect(pm.globals.get(\"rdEmail\")).to.match(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/)",
+              "    })",
+              "",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"name\": \"{{rdFirstName}}\",\n    \"lastName\": \"{{rdLastName}}\",\n    \"email\": \"{{rdEmail}}\",\n    \"password\": \"{{rdPassword}}\",\n    \"repeatPassword\": \"{{rdPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/api/auth/signup",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "signup"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Create user - universal",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "/*let expectedObj = JSON.parse(pm.collectionVariables.get(\"expectedObj\"));",
+              "let counter = pm.collectionVariables.get(\"counter\");",
+              "pm.test(`${expectedObj[counter].name}`, function () {",
+              "    ",
+              "    let jsonData = pm.response.json();",
+              "    pm.response.to.have.status(expectedObj[counter].code);",
+              "    pm.expect(jsonData.status).to.eql(expectedObj[counter].status);",
+              "    pm.expect(jsonData.message).to.eql(expectedObj[counter].message);",
+              "    console.log(expectedObj[counter].message);",
+              "});",
+              "",
+              "    if (counter < expectedObj.length - 1) {",
+              "        console.log(`counter before = ${counter}`);",
+              "        pm.execution.setNextRequest(\"Create user - universal\");",
+              "        pm.collectionVariables.set(\"counter\", ++counter);",
+              "        console.log(`counter after = ${counter}`);",
+              "    } else {",
+              "        pm.collectionVariables.set(\"counter\",0);",
+              "    }",
+              "",
+              "   */",
+              "  // 1. Отримуємо дані та лічильник",
+              "const expectedObj = JSON.parse(pm.collectionVariables.get(\"expectedObj\"));",
+              "let counter = pm.collectionVariables.get(\"counter\") || 0;",
+              "const currentExpected = expectedObj[counter];",
+              "",
+              "// 2. Парсимо відповідь від сервера",
+              "const responseData = pm.response.json();",
+              "",
+              "// 3. Динамічний тест на основі твого масиву expectedObj",
+              "pm.test(currentExpected.name, function () {",
+              "    // Перевіряємо статус код",
+              "    pm.expect(pm.response.code).to.equal(currentExpected.code);",
+              "    ",
+              "    // ПЕРЕВІРКА: чи є у відповіді message (захист від undefined)",
+              "    if (responseData && responseData.message) {",
+              "        pm.expect(responseData.message).to.equal(currentExpected.message);",
+              "        pm.expect(responseData.status).to.equal(currentExpected.status);",
+              "    } else {",
+              "        // Якщо сервер повернув не ту структуру, яку ми чекали",
+              "        pm.expect.fail(\"Очікувався message '\" + currentExpected.message + \"', але тіло відповіді: \" + JSON.stringify(responseData));",
+              "    }",
+              "});",
+              "",
+              "// 4. Логіка перемикання на наступний набір даних",
+              "counter++;",
+              "if (counter < expectedObj.length) {",
+              "    pm.collectionVariables.set(\"counter\", counter);",
+              "    postman.setNextRequest(pm.info.requestId); // запускаємо цей же запит знову",
+              "} else {",
+              "    pm.collectionVariables.set(\"counter\",0); // скидаємо лічильник після завершення",
+              "    //postman.setNextRequest(null); // переходимо до наступного запиту в колекції",
+              "} "
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const inputObj = [",
+              "  {",
+              "    \"name\": \"\",",
+              "    \"lastName\": \"{{rdLastName}}\",",
+              "    \"email\": \"{{rdEmail}}\",",
+              "    \"password\": \"{{rdPassword}}\",",
+              "    \"repeatPassword\": \"{{rdPassword}}\"",
+              "},",
+              "{",
+              "    \"name\": \"{{rdFirstName}}\",",
+              "    \"lastName\": \"\",",
+              "    \"email\": \"{{rdEmail}}\",",
+              "    \"password\": \"{{rdPassword}}\",",
+              "    \"repeatPassword\": \"{{rdPassword}}\"",
+              "},",
+              "{",
+              "    \"name\": \"{{rdFirstName}}\",",
+              "    \"lastName\": \"{{rdLastName}}\",",
+              "    \"email\": \"\",",
+              "    \"password\": \"{{rdPassword}}\",",
+              "    \"repeatPassword\": \"{{rdPassword}}\"",
+              "},",
+              "{",
+              "    \"name\": \"{{rdFirstName}}\",",
+              "    \"lastName\": \"{{rdLastName}}\",",
+              "    \"email\": \"123\",",
+              "    \"password\": \"{{rdPassword}}\",",
+              "    \"repeatPassword\": \"{{rdPassword}}\"",
+              "},",
+              "{",
+              "    \"name\": \"{{rdFirstName}}\",",
+              "    \"lastName\": \"{{rdLastName}}\",",
+              "    \"email\": \"{{rdEmail}}\",",
+              "    \"password\": \"\",",
+              "    \"repeatPassword\": \"{{rdPassword}}\"",
+              "},",
+              "{",
+              "    \"name\": \"{{rdFirstName}}\",",
+              "    \"lastName\": \"{{rdLastName}}\",",
+              "    \"email\": \"{{rdEmail}}\",",
+              "    \"password\": \"Qwerty12345\",",
+              "    \"repeatPassword\": \"2123\"",
+              "}",
+              "]",
+              "",
+              "const expectedObj = [",
+              "{",
+              "    \"status\": \"error\",",
+              "    \"message\": \"Name is required\",",
+              "    \"code\": 400,",
+              "    \"name\": \"Create user with empty name - Name is required\"",
+              "",
+              "},",
+              "{",
+              "    \"status\": \"error\",",
+              "    \"message\": \"Last name is required\",",
+              "    \"code\": 400,",
+              "    \"name\": \"Create user with empty Last name - Last name is required\"",
+              "},",
+              "{",
+              "    \"status\": \"error\",",
+              "    \"message\": \"Email required\",",
+              "    \"code\": 400,",
+              "    \"name\": \"Create user with empty email - Email required\"",
+              "},",
+              "{",
+              "    \"status\": \"error\",",
+              "    \"message\": \"Email is incorrect\",",
+              "    \"code\": 400,",
+              "    \"name\": \"Create user with incorrect email - Email is incorrect\"",
+              "},",
+              "{",
+              "    \"status\": \"error\",",
+              "    \"message\": \"Password required\",",
+              "    \"code\": 400,",
+              "    \"name\": \"Create user with empty password - Password required\"",
+              "},",
+              "{",
+              "    \"status\": \"error\",",
+              "    \"message\": \"Passwords do not match\",",
+              "    \"code\": 400,",
+              "    \"name\": \"Re-enter password that not the same as the password - Passwords do not match\"",
+              "}     ",
+              "]",
+              "",
+              "pm.collectionVariables.set(\"inputObj\", JSON.stringify(inputObj));",
+              "pm.collectionVariables.set(\"expectedObj\", JSON.stringify(expectedObj));",
+              "",
+              "// ------- ",
+              "let counter = pm.collectionVariables.get(\"counter\") || 0;",
+              "",
+              "// let inputObjCurrentLaunch = JSON.parse(pm.collectionVariables.get(\"inputObj\"));",
+              "// let currentInput = inputObjCurrentLaunch[counter];",
+              "let currentInput = inputObj[counter];",
+              "",
+              "pm.collectionVariables.set(\"currentInput\", JSON.stringify(currentInput));"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{{currentInput}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/api/auth/signup",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "signup"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Edit user profile",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.variables.set(\"newName\", pm.variables.replaceIn('{{$randomFirstName}}'));",
+              "pm.variables.set(\"newLastName\", pm.variables.replaceIn('{{$randomLastName}}'));",
+              "pm.variables.set(\"newDateBirth\", pm.variables.replaceIn('{{$randomDatePast}}'));",
+              "pm.variables.set(\"newCountry\", pm.variables.replaceIn('{{$randomCountry}}'));"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var jsonData = pm.response.json();",
+              "",
+              "pm.test(\"Check name, lastName and country\", function () {",
+              "    newName = pm.variables.get(\"newName\");",
+              "    newLastName = pm.variables.get(\"newLastName\");",
+              "    newCountry = pm.variables.get(\"newCountry\");",
+              "    pm.expect(jsonData.data.name).to.eql(newName);",
+              "    pm.expect(jsonData.data.lastName).to.eql(newLastName);",
+              "    pm.expect(jsonData.data.country).to.eql(newCountry);",
+              "});",
+              "",
+              "pm.test(\"Check dateBirth\", function () {",
+              "    var dateBirth = new Date(jsonData.data.dateBirth);",
+              "    var newDateBirth = new Date(pm.variables.get(\"newDateBirth\"));",
+              "    pm.expect(dateBirth).to.eql(newDateBirth);",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"photo\": \"user-{{$randomInt}}.jpg\",\n  \"name\": \"{{newName}}\",\n  \"lastName\": \"{{newLastName}}\",\n  \"dateBirth\": \"{{newDateBirth}}\",\n  \"country\": \"{{newCountry}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/api/users/profile",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "profile"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get user profile",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var shema = {",
+              "    \"type\": \"object\",",
+              "  \"properties\": {",
+              "    \"status\": {",
+              "      \"type\": \"string\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"properties\": {",
+              "        \"userId\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"photoFilename\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"name\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"lastName\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"dateBirth\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"country\": {",
+              "          \"type\": \"string\"",
+              "        }",
+              "      },",
+              "      \"required\": [",
+              "        \"userId\",",
+              "        \"photoFilename\",",
+              "        \"name\",",
+              "        \"lastName\",",
+              "        \"dateBirth\",",
+              "        \"country\"",
+              "      ]",
+              "    }",
+              "  },",
+              "  \"required\": [",
+              "    \"status\",",
+              "    \"data\"",
+              "  ]",
+              "}",
+              "",
+              "pm.test('Check json shema', function () {",
+              "    pm.response.to.have.jsonSchema(shema);",
+              "    })"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"ok\",\n  \"data\": {\n    \"userId\": \"{{$userId}}\",\n    \"photoFilename\": \"user-{{$randomInt}}.jpg\",\n    \"name\": \"{{$randomFirstName}}\",\n    \"lastName\": \"{{$randomLastName}}\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/api/users/profile",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "profile"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Change password",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.globals.set(\"rdNewPassword\", pm.variables.replaceIn('{{$randomPassword}}'))"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.globals.set(\"rdPassword\", pm.variables.get(\"rdNewPassword\"));",
+              "",
+              "",
+              "var userId = pm.collectionVariables.get(\"userId\");",
+              "pm.test('Check userId', function() {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.data.userId).to.eql(userId);",
+              "})"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"oldPassword\": \"{{rdPassword}}\",\n  \"password\": \"{{rdNewPassword}}\",\n  \"repeatPassword\": \"{{rdNewPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/api/users/password",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "password"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "User logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code name is ok\", function () {",
+              "    pm.response.to.have.status(\"OK\");",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseURL}}/api/auth/logout",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "logout"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "User login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Authorization speed is less than 1000ms\", function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+              "});",
+              "pm.test(\"Login successful\", function () {",
+              "    pm.expect(pm.response.code).to.eql(200);",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{rdEmail}}\",\n  \"password\": \"{{rdPassword}}\",\n  \"remember\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/api/auth/signin",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "signin"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Add car",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "let jsonData = pm.response.json();",
+              "pm.collectionVariables.set(\"carId\",jsonData.data.id)",
+              "",
+              "pm.test(\"Check that response has correct properties\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property(\"status\");",
+              "    pm.expect(jsonData).to.have.property(\"data\");",
+              "    pm.expect(jsonData.data).to.have.property(\"id\");",
+              "    pm.expect(jsonData.data).to.have.property(\"carModelId\");",
+              "    pm.expect(jsonData.data).to.have.property(\"initialMileage\");",
+              "    pm.expect(jsonData.data).to.have.property(\"updatedMileageAt\");",
+              "    pm.expect(jsonData.data).to.have.property(\"carCreatedAt\");",
+              "    pm.expect(jsonData.data).to.have.property(\"mileage\");",
+              "    pm.expect(jsonData.data).to.have.property(\"brand\");",
+              "    pm.expect(jsonData.data).to.have.property(\"model\");",
+              "    pm.expect(jsonData.data).to.have.property(\"logo\");",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.collectionVariables.set(\"initialMileage\", pm.collectionVariables.replaceIn('{{$randomInt}}'));"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"carBrandId\": 1,\n  \"carModelId\": 1,\n  \"mileage\": {{initialMileage}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/api/cars",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "api",
+            "cars"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Add expense",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.collectionVariables.set(\"updatedMiles\", Number(pm.collectionVariables.get(",
+              "    \"initialMileage\"))+1);",
+              "pm.collectionVariables.set(\"liters\", 10);"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.collectionVariables.set(\"initialMileage\", pm.collectionVariables.get(\"updatedMiles\"));",
+              "pm.collectionVariables.set(\"liters\", Number(pm.collectionVariables.get(",
+              "    \"liters\"))+1);",
+              "pm.test(\"Check if the initial mileage is set correctly\", function () {",
+              "    pm.expect(pm.collectionVariables.get(\"initialMileage\")).to.eql(pm.collectionVariables.get(\"updatedMiles\"));",
+              "})",
+              "pm.test(\"Status code is 201\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"carId\": {{carId}},\n  \"reportedAt\": \"{{$isoTimestamp}}\",\n  \"mileage\": {{updatedMiles}},\n  \"liters\": {{liters}},\n  \"totalCost\": 11,\n  \"forceMileage\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/api/expenses",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "api",
+            "expenses"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "User delete",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status is 200 or 204\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200,204]);",
+              "});",
+              "",
+              "pm.test(\"Check that response body is string and include ok\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.status).to.be.a('string');",
+              "    pm.expect(jsonData.status).to.include(\"ok\"); ",
+              "});",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseURL}}/api/users",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "api",
+            "users"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "carId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "carModelId",
+      "value": ""
+    },
+    {
+      "key": "initialMileage",
+      "value": ""
+    },
+    {
+      "key": "updatedMiles",
+      "value": ""
+    },
+    {
+      "key": "liters",
+      "value": ""
+    },
+    {
+      "key": "inputObj",
+      "value": ""
+    },
+    {
+      "key": "expectedObj",
+      "value": ""
+    },
+    {
+      "key": "currentInput",
+      "value": ""
+    },
+    {
+      "key": "counter",
+      "value": ""
+    }
+  ]
+}
